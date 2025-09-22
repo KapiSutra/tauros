@@ -12,7 +12,7 @@ class FOnlineFactoryTauros final : public IOnlineFactory
 public:
 	virtual IOnlineSubsystemPtr CreateSubsystem(FName InstanceName) override
 	{
-		
+		return nullptr;
 	};
 };
 

@@ -57,17 +57,16 @@ void UTaurosSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 				[](ThisClass* This, ULocalPlayer* InLocalPlayer)-> FVoidCoroutine
 				{
-					const auto SteamToken = co_await This->Eos_ExternalToken_Oss(
+					const auto SteamToken = co_await This->T_Eos_ExternalToken_Oss(
 						InLocalPlayer,
 						"WebAPI:epiconlineservices",
-						EOS_EExternalAccountType::EOS_EAT_STEAM,
-						InLocalPlayer
+						EOS_EExternalAccountType::EOS_EAT_STEAM
 					);
 
 					ensure(SteamToken->IsValid());
 
 
-					const auto SteamLoginResult = co_await This->Eos_ExternalAuth_Login(
+					const auto SteamLoginResult = co_await This->T_Eos_Connect_Login(
 						InLocalPlayer,
 						EOS_EExternalCredentialType::EOS_ECT_STEAM_SESSION_TICKET,
 						SteamToken.GetValue().TokenString
@@ -75,7 +74,23 @@ void UTaurosSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 					check(SteamLoginResult.ResultCode == EOS_EResult::EOS_Success);
 
+					const auto EosPlatformHandle = This->GetEosPlatformHandle();
 
+					EOS_Connect_IdToken* IdToken;
+
+					const EOS_Connect_CopyIdTokenOptions CopyIdTokenOptions = {
+						.ApiVersion = EOS_CONNECT_COPYIDTOKEN_API_LATEST,
+						.LocalUserId = SteamLoginResult.LocalUserId
+					};
+
+
+					EOS_Connect_CopyIdToken(
+						EOS_Platform_GetConnectInterface(*EosPlatformHandle),
+						&CopyIdTokenOptions,
+						&IdToken
+					);
+
+#if 0
 					const auto OidcToken = co_await This->Eos_ExternalToken_Oidc(
 						TEXT("https://account.punkrain.com/auth/v1"),
 						TEXT("asuranext"),
@@ -85,13 +100,14 @@ void UTaurosSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 						InLocalPlayer
 					);
 
-					const auto OidcLoginResult = co_await This->Eos_ExternalAuth_Login(
+					const auto OidcLoginResult = co_await This->T_Eos_Connect_Login(
 						InLocalPlayer,
 						EOS_EExternalCredentialType::EOS_ECT_OPENID_ACCESS_TOKEN,
 						OidcToken.GetValue().TokenString
 					);
 
 					check(OidcLoginResult.ResultCode == EOS_EResult::EOS_InvalidUser);
+#endif
 				}(this, LocalPlayer);
 			}
 		});
@@ -126,12 +142,11 @@ void UTaurosSubsystem::InitializeOnlineServices()
 
 // ... (make sure AsyncToFuture helper is defined above) ...
 
-UE5Coro::TCoroutine<TOptional<FExternalAuthToken>> UTaurosSubsystem::Eos_ExternalToken_Oss(
+UE5Coro::TCoroutine<TOptional<FExternalAuthToken>> UTaurosSubsystem::T_Eos_ExternalToken_Oss(
 	const ULocalPlayer* LocalPlayer,
 	const FString& TokenType,
-	const EOS_EExternalAccountType AccountType,
-	// const EOS_EExternalCredentialType CredentialType,
-	UE5Coro::TLatentContext<> _)
+	const EOS_EExternalAccountType AccountType
+)
 {
 	const auto Oss = Online::GetSubsystem(GetWorld(), LexToString(AccountType));
 	if (!Oss || !LocalPlayer)
@@ -211,13 +226,41 @@ UE5Coro::TCoroutine<TOptional<FExternalAuthToken>> UTaurosSubsystem::Eos_Externa
 #endif
 }
 
-UE5Coro::TCoroutine<TOptional<FExternalAuthToken>> UTaurosSubsystem::Eos_ExternalToken_Oidc(
+FVoidCoroutine UTaurosSubsystem::K2_Eos_ExternalToken_Oss(APlayerController* PlayerController,
+                                                          const FString TokenType, const FString AccountType,
+                                                          FString& AuthToken,
+                                                          bool& bIsValid,
+                                                          FLatentActionInfo LatentInfo)
+{
+	bIsValid = false;
+
+	const auto LocalPlayer = PlayerController->GetLocalPlayer();
+	if (!LocalPlayer)
+	{
+		co_return;
+	}
+
+	EOS_EExternalAccountType LexAccountType;
+	if (!LexFromString(LexAccountType, *AccountType))
+	{
+		co_return;
+	}
+
+	const auto OptToken = co_await T_Eos_ExternalToken_Oss(LocalPlayer, TokenType, LexAccountType);
+
+	if (OptToken->IsValid())
+	{
+		AuthToken = OptToken->TokenString;
+		bIsValid = true;
+	}
+}
+
+UE5Coro::TCoroutine<TOptional<FExternalAuthToken>> UTaurosSubsystem::T_Eos_ExternalToken_Oidc(
 	const FString& Issuer,
 	const FString& ClientId,
 	const TOptional<FString>& ClientSecret,
 	const uint32 LoopbackPort,
-	const FString& LoopbackRoute,
-	UE5Coro::TLatentContext<> _)
+	const FString& LoopbackRoute)
 {
 	const auto Result = co_await dwebble_cxx::oidc::browser_oidc(
 		dwebble_cxx::string::ToRustString(Issuer),
@@ -237,10 +280,11 @@ UE5Coro::TCoroutine<TOptional<FExternalAuthToken>> UTaurosSubsystem::Eos_Externa
 	};
 }
 
-UE5Coro::TCoroutine<EOS_Connect_LoginCallbackInfo> UTaurosSubsystem::Eos_ExternalAuth_Login(
+UE5Coro::TCoroutine<EOS_Connect_LoginCallbackInfo> UTaurosSubsystem::T_Eos_Connect_Login(
 	const ULocalPlayer* LocalPlayer,
 	const EOS_EExternalCredentialType ExternalCredentialType,
-	const FString Token)
+	const FString Token
+)
 {
 	UE::Online::FAuthLogin::Params Params{
 		.PlatformUserId = LocalPlayer->GetPlatformUserId(),
@@ -323,6 +367,41 @@ UE5Coro::TCoroutine<EOS_Connect_LoginCallbackInfo> UTaurosSubsystem::Eos_Externa
 		});
 
 	co_return LoginCallbackInfo;
+}
+
+FVoidCoroutine UTaurosSubsystem::K2_Eos_Connect_Login(APlayerController* PlayerController,
+                                                      const FString ExternalCredentialType,
+                                                      const FString Token,
+                                                      FT_Eos_Connect_LoginCallbackInfo& LoginCallbackInfo,
+                                                      FLatentActionInfo LatentInfo
+)
+{
+	const auto LocalPlayer = PlayerController->GetLocalPlayer();
+	if (!LocalPlayer)
+	{
+		co_return;
+	}
+
+	EOS_EExternalCredentialType LexExternalCredentialType;
+	if (!LexFromString(LexExternalCredentialType, *ExternalCredentialType))
+	{
+		co_return;
+	}
+
+	LoginCallbackInfo.LoginCallbackInfo = co_await T_Eos_Connect_Login(LocalPlayer, LexExternalCredentialType, Token);
+}
+
+IEOSPlatformHandlePtr UTaurosSubsystem::GetEosPlatformHandle() const
+{
+	const auto EosService = StaticCastSharedPtr<UE::Online::FOnlineServicesEpicCommon>(UE::Online::GetServices(
+		UE::Online::EOnlineServices::Epic));
+
+	if (!EosService)
+	{
+		return nullptr;
+	}
+
+	return EosService->GetEOSPlatformHandle();
 }
 
 #if 0

@@ -54,7 +54,8 @@ public class Tauros : ModuleRules
 				"Dwebble",
 				"HTTP",
 				"Json",
-				"UE5Coro", "Wynaut", "OnlineServicesCommon", "OnlineServicesEpicCommon"
+				"UE5Coro", "Wynaut", "OnlineServicesCommon", "OnlineServicesEpicCommon", "OnlineServicesEOSGS",
+				"OnlineServicesEOS"
 				// ... add private dependencies that you statically link with here ...	
 			}
 		);

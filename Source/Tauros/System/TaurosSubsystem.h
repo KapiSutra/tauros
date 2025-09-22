@@ -6,10 +6,10 @@
 
 #include "CoreMinimal.h"
 #include "eos_connect_types.h"
+#include "TaurosEosTypes.h"
 #include "UE5Coro.h"
+#include "Online/OnlineServicesEOS.h"
 #include "Interfaces/OnlineIdentityInterface.h"
-#include "Online/Auth.h"
-#include "Online/OnlineResult.h"
 #include "Online/OnlineServices.h"
 #include "TaurosSubsystem.generated.h"
 
@@ -28,28 +28,46 @@ public:
 
 	void InitializeOnlineServices();
 
-	UE5Coro::TCoroutine<TOptional<FExternalAuthToken>> Eos_ExternalToken_Oss(
+	UE5Coro::TCoroutine<TOptional<FExternalAuthToken>> T_Eos_ExternalToken_Oss(
 		const ULocalPlayer* LocalPlayer,
 		const FString& TokenType,
-		const EOS_EExternalAccountType AccountType,
-		// const EOS_EExternalCredentialType CredentialType,
-		UE5Coro::TLatentContext<> _
+		const EOS_EExternalAccountType AccountType
 	);
 
-	UE5Coro::TCoroutine<TOptional<FExternalAuthToken>> Eos_ExternalToken_Oidc(
+	UFUNCTION(BlueprintCallable, Category = "Tauros | EOS", meta=(Latent, LatentInfo = LatentInfo),
+		DisplayName="Eos External Token Oss")
+	FVoidCoroutine K2_Eos_ExternalToken_Oss(APlayerController* PlayerController,
+	                                        const FString TokenType,
+	                                        const FString AccountType,
+	                                        FString& AuthToken,
+	                                        bool& bIsValid,
+	                                        FLatentActionInfo LatentInfo);
+
+	UE5Coro::TCoroutine<TOptional<FExternalAuthToken>> T_Eos_ExternalToken_Oidc(
 		const FString& Issuer,
 		const FString& ClientId,
 		const TOptional<FString>& ClientSecret,
 		const uint32 LoopbackPort,
-		const FString& LoopbackRoute,
-		UE5Coro::TLatentContext<> _
+		const FString& LoopbackRoute
 	);
 
-	UE5Coro::TCoroutine< EOS_Connect_LoginCallbackInfo> Eos_ExternalAuth_Login(
+	UE5Coro::TCoroutine<EOS_Connect_LoginCallbackInfo> T_Eos_Connect_Login(
 		const ULocalPlayer* LocalPlayer,
 		const EOS_EExternalCredentialType ExternalCredentialType,
 		const FString Token
 	);
+
+	UFUNCTION(BlueprintCallable, Category = "Tauros | EOS", meta=(Latent, LatentInfo = LatentInfo),
+		DisplayName="Eos Connect Login")
+	FVoidCoroutine K2_Eos_Connect_Login(APlayerController* PlayerController,
+	                                    const FString ExternalCredentialType,
+	                                    const FString Token,
+	                                    FT_Eos_Connect_LoginCallbackInfo& LoginCallbackInfo,
+	                                    FLatentActionInfo LatentInfo);
+
+
+	IEOSPlatformHandlePtr GetEosPlatformHandle() const;
+
 
 #if 0
 	UE_DEPRECATED (5, "Use Dwebble Oidc")
