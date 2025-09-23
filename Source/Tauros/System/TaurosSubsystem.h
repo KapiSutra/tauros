@@ -35,7 +35,7 @@ public:
 	);
 
 	UFUNCTION(BlueprintCallable, Category = "Tauros | EOS", meta=(Latent, LatentInfo = LatentInfo),
-		DisplayName="Eos External Token Oss")
+		DisplayName="EOS External Token Oss")
 	FVoidCoroutine K2_Eos_ExternalToken_Oss(APlayerController* PlayerController,
 	                                        const FString TokenType,
 	                                        const FString AccountType,
@@ -58,7 +58,7 @@ public:
 	);
 
 	UFUNCTION(BlueprintCallable, Category = "Tauros | EOS", meta=(Latent, LatentInfo = LatentInfo),
-		DisplayName="Eos Connect Login")
+		DisplayName="EOS Connect Login")
 	FVoidCoroutine K2_Eos_Connect_Login(APlayerController* PlayerController,
 	                                    const FString ExternalCredentialType,
 	                                    const FString Token,
@@ -71,7 +71,7 @@ public:
 	 * @param EosProductUserId 
 	 * @param JsonWebToken 
 	 */
-	UFUNCTION(BlueprintPure, Category = "Tauros | EOS", DisplayName="Eos Connect Copy Id Token",
+	UFUNCTION(BlueprintPure, Category = "Tauros | EOS", DisplayName="EOS Connect Copy Id Token",
 		meta=(AutoCreateRefTerm="EosProductUserId"))
 	void K2_Eos_Connect_CopyIdToken(const FString& EosProductUserId, FString& JsonWebToken) const;
 

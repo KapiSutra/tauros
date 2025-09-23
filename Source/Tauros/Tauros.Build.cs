@@ -55,7 +55,7 @@ public class Tauros : ModuleRules
 				"HTTP",
 				"Json",
 				"UE5Coro", "Wynaut", "OnlineServicesCommon", "OnlineServicesEpicCommon", "OnlineServicesEOSGS",
-				"OnlineServicesEOS"
+				"OnlineServicesEOS", "HttpBlueprint"
 				// ... add private dependencies that you statically link with here ...	
 			}
 		);

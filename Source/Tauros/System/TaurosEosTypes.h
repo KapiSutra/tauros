@@ -12,5 +12,5 @@ struct FT_Eos_Connect_LoginCallbackInfo
 {
 	GENERATED_BODY()
 
-	EOS_Connect_LoginCallbackInfo LoginCallbackInfo;
+	EOS_Connect_LoginCallbackInfo Info;
 };

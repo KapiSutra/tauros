@@ -390,7 +390,7 @@ FVoidCoroutine UTaurosSubsystem::K2_Eos_Connect_Login(APlayerController* PlayerC
 		co_return;
 	}
 
-	LoginCallbackInfo.LoginCallbackInfo = co_await T_Eos_Connect_Login(LocalPlayer, LexExternalCredentialType, Token);
+	LoginCallbackInfo.Info = co_await T_Eos_Connect_Login(LocalPlayer, LexExternalCredentialType, Token);
 }
 
 

@@ -5,15 +5,20 @@
 #include "EOSShared.h"
 #include <eos_common.h>
 
-void UTaurosEosShimLibrary::ExtractLoginCallbackInfo(const FT_Eos_Connect_LoginCallbackInfo& CallbackInfo,
-                                                     FString& ResultCode, FString& EosPuid, FString& ContinuanceToken)
+void UTaurosEosShimLibrary::ExtractConnectLoginCallbackInfo(const FT_Eos_Connect_LoginCallbackInfo& CallbackInfo,
+                                                     FString& ResultCode,
+                                                     FString& EosPuid,
+                                                     FString& ContinuanceToken,
+                                                     bool& bSuccess)
 {
-	ResultCode = LexToString(CallbackInfo.LoginCallbackInfo.ResultCode);
-	EosPuid = LexToString(CallbackInfo.LoginCallbackInfo.LocalUserId);
+	ResultCode = LexToString(CallbackInfo.Info.ResultCode);
+	EosPuid = LexToString(CallbackInfo.Info.LocalUserId);
+
+	bSuccess = CallbackInfo.Info.ResultCode == EOS_EResult::EOS_Success;
 
 	// Convert ContinuanceToken to string using EOS_ContinuanceToken_ToString
 	ContinuanceToken.Empty();
-	const EOS_ContinuanceToken Token = CallbackInfo.LoginCallbackInfo.ContinuanceToken;
+	const EOS_ContinuanceToken Token = CallbackInfo.Info.ContinuanceToken;
 	if (Token != nullptr)
 	{
 		int32 BufferLen = 0;
@@ -26,8 +31,16 @@ void UTaurosEosShimLibrary::ExtractLoginCallbackInfo(const FT_Eos_Connect_LoginC
 			const EOS_EResult CopyResult = EOS_ContinuanceToken_ToString(Token, Buffer.GetData(), &CopyLen);
 			if (CopyResult == EOS_EResult::EOS_Success && CopyLen > 0)
 			{
-				ContinuanceToken = UTF8_TO_TCHAR(Buffer.GetData());
+				ContinuanceToken = StringCast<TCHAR>(Buffer.GetData());
 			}
 		}
 	}
+}
+
+FHttpHeader UTaurosEosShimLibrary::MakeEosHttpHeader(const FString& EosJwt)
+{
+	FHttpHeader Header;
+	Header.AddHeader({TEXT("Content-Type"), TEXT("application/json")});
+	Header.AddHeader({TEXT("Authorization"), TEXT("Bearer ") + EosJwt});
+	return Header;
 }
