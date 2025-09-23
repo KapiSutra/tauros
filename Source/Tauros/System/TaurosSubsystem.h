@@ -65,6 +65,16 @@ public:
 	                                    FT_Eos_Connect_LoginCallbackInfo& LoginCallbackInfo,
 	                                    FLatentActionInfo LatentInfo);
 
+	/**
+	 * https://dev.epicgames.com/docs/zh-Hans/game-services/connect/connect-reference#validate-id-tokens-on-backend-without-the-eos-sdk
+	 * 
+	 * @param EosProductUserId 
+	 * @param JsonWebToken 
+	 */
+	UFUNCTION(BlueprintPure, Category = "Tauros | EOS", DisplayName="Eos Connect Copy Id Token",
+		meta=(AutoCreateRefTerm="EosProductUserId"))
+	void K2_Eos_Connect_CopyIdToken(const FString& EosProductUserId, FString& JsonWebToken) const;
+
 
 	IEOSPlatformHandlePtr GetEosPlatformHandle() const;
 

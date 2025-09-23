@@ -57,39 +57,41 @@ void UTaurosSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 				[](ThisClass* This, ULocalPlayer* InLocalPlayer)-> FVoidCoroutine
 				{
-					const auto SteamToken = co_await This->T_Eos_ExternalToken_Oss(
-						InLocalPlayer,
-						"WebAPI:epiconlineservices",
-						EOS_EExternalAccountType::EOS_EAT_STEAM
-					);
+					// const auto SteamToken = co_await This->T_Eos_ExternalToken_Oss(
+					// 	InLocalPlayer,
+					// 	"WebAPI:epiconlineservices",
+					// 	EOS_EExternalAccountType::EOS_EAT_STEAM
+					// );
+					//
+					// ensure(SteamToken->IsValid());
+					//
+					//
+					// const auto SteamLoginResult = co_await This->T_Eos_Connect_Login(
+					// 	InLocalPlayer,
+					// 	EOS_EExternalCredentialType::EOS_ECT_STEAM_SESSION_TICKET,
+					// 	SteamToken.GetValue().TokenString
+					// );
+					//
+					// check(SteamLoginResult.ResultCode == EOS_EResult::EOS_Success);
+					//
+					// const auto EosPlatformHandle = This->GetEosPlatformHandle();
+					//
+					// EOS_Connect_IdToken* IdToken;
+					//
+					// const EOS_Connect_CopyIdTokenOptions CopyIdTokenOptions = {
+					// 	.ApiVersion = EOS_CONNECT_COPYIDTOKEN_API_LATEST,
+					// 	.LocalUserId = SteamLoginResult.LocalUserId
+					// };
+					//
+					//
+					// EOS_Connect_CopyIdToken(
+					// 	EOS_Platform_GetConnectInterface(*EosPlatformHandle),
+					// 	&CopyIdTokenOptions,
+					// 	&IdToken
+					// );
 
-					ensure(SteamToken->IsValid());
 
-
-					const auto SteamLoginResult = co_await This->T_Eos_Connect_Login(
-						InLocalPlayer,
-						EOS_EExternalCredentialType::EOS_ECT_STEAM_SESSION_TICKET,
-						SteamToken.GetValue().TokenString
-					);
-
-					check(SteamLoginResult.ResultCode == EOS_EResult::EOS_Success);
-
-					const auto EosPlatformHandle = This->GetEosPlatformHandle();
-
-					EOS_Connect_IdToken* IdToken;
-
-					const EOS_Connect_CopyIdTokenOptions CopyIdTokenOptions = {
-						.ApiVersion = EOS_CONNECT_COPYIDTOKEN_API_LATEST,
-						.LocalUserId = SteamLoginResult.LocalUserId
-					};
-
-
-					EOS_Connect_CopyIdToken(
-						EOS_Platform_GetConnectInterface(*EosPlatformHandle),
-						&CopyIdTokenOptions,
-						&IdToken
-					);
-
+					co_return;
 #if 0
 					const auto OidcToken = co_await This->Eos_ExternalToken_Oidc(
 						TEXT("https://account.punkrain.com/auth/v1"),
@@ -391,8 +393,40 @@ FVoidCoroutine UTaurosSubsystem::K2_Eos_Connect_Login(APlayerController* PlayerC
 	LoginCallbackInfo.LoginCallbackInfo = co_await T_Eos_Connect_Login(LocalPlayer, LexExternalCredentialType, Token);
 }
 
+
+void UTaurosSubsystem::K2_Eos_Connect_CopyIdToken(const FString& EosProductUserId, FString& JsonWebToken) const
+{
+	EOS_Connect_IdToken* IdToken = nullptr;
+
+	const EOS_Connect_CopyIdTokenOptions CopyIdTokenOptions = {
+		.ApiVersion = EOS_CONNECT_COPYIDTOKEN_API_LATEST,
+		.LocalUserId = EOS_ProductUserId_FromString(StringCast<ANSICHAR>(*EosProductUserId).Get())
+	};
+
+	const auto Result = EOS_Connect_CopyIdToken(
+		EOS_Platform_GetConnectInterface(*GetEosPlatformHandle()),
+		&CopyIdTokenOptions,
+		&IdToken
+	);
+
+	if (Result == EOS_EResult::EOS_Success && IdToken)
+	{
+		if (IdToken->JsonWebToken)
+		{
+			JsonWebToken = StringCast<TCHAR>(IdToken->JsonWebToken);
+		}
+
+		EOS_Connect_IdToken_Release(IdToken);
+	}
+	else
+	{
+		JsonWebToken.Empty();
+	}
+}
+
 IEOSPlatformHandlePtr UTaurosSubsystem::GetEosPlatformHandle() const
 {
+	check(this);
 	const auto EosService = StaticCastSharedPtr<UE::Online::FOnlineServicesEpicCommon>(UE::Online::GetServices(
 		UE::Online::EOnlineServices::Epic));
 
