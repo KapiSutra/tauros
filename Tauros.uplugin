@@ -35,6 +35,26 @@
       "Name": "Dwebble",
       "Optional": false,
       "Enabled": true
+    },
+    {
+      "Name": "UE5Coro",
+      "Optional": false,
+      "Enabled": true
+    },
+    {
+      "Name": "Wynaut",
+      "Optional": false,
+      "Enabled": true
+    },
+    {
+      "Name": "OnlineServicesEOS",
+      "Optional": false,
+      "Enabled": true
+    },
+    {
+      "Name": "HttpBlueprint",
+      "Optional": false,
+      "Enabled": true
     }
   ]
 }
